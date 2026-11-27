@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: backend
+
+  # Spring Boot does not read .env files by default. Import the repo-root .env
+  # (shared with docker-compose.yml) as properties. "optional:" means the app
+  # still starts if the file is missing and the values come from real
+  # environment variables instead (e.g. in production).
+  # The first entry applies when running from backend/, the second from the repo root.
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/socialgraph
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    locations: classpath:db/migration
