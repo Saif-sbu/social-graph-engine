@@ -1,0 +1,172 @@
+# User API requests.
+# VS Code: install the "REST Client" extension (humao.rest-client), then click
+# "Send Request" above any request. IntelliJ IDEA runs this file natively.
+#
+# Start the database and app first:
+#   docker compose up -d          (from the repo root)
+#   ./mvnw spring-boot:run        (from backend/)
+#
+# Run "Create Ann" first: later requests reuse its id via {{createAnn...}}.
+
+@baseUrl = http://localhost:8080/api
+@json = application/json
+
+### Health check
+GET {{baseUrl}}/health
+
+# ===========================================================================
+# Happy paths
+# ===========================================================================
+
+### Create Ann -> 201 Created, Location header, UserResponse
+# @name createAnn
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{
+  "name": "Ann Lee",
+  "email": "ann@example.com"
+}
+
+### Create Bob (name and email get trimmed) -> 201
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{
+  "name": "   Bob Smith   ",
+  "email": "  bob@example.com  "
+}
+
+### List all users, sorted by name -> 200
+GET {{baseUrl}}/users
+
+### Get Ann by id -> 200
+GET {{baseUrl}}/users/{{createAnn.response.body.id}}
+
+### Delete Ann -> 204 (her friendships are removed by ON DELETE CASCADE)
+DELETE {{baseUrl}}/users/{{createAnn.response.body.id}}
+
+# ===========================================================================
+# Errors (all return application/problem+json)
+# ===========================================================================
+
+### 409 duplicate email, different case (run "Create Ann" first)
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{
+  "name": "Ann Again",
+  "email": "ANN@Example.COM"
+}
+
+### 400 validation: blank name, invalid email (lists both fields)
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{
+  "name": "   ",
+  "email": "not-an-email"
+}
+
+### 400 validation: missing fields
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{}
+
+### 400 validation: name longer than 100 characters
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "email": "long@example.com"
+}
+
+### 400 malformed JSON (trailing comma, unclosed brace)
+POST {{baseUrl}}/users
+Content-Type: {{json}}
+
+{
+  "name": "Broken",
+}
+### 400 non-numeric id
+GET {{baseUrl}}/users/abc
+
+### 404 get a user that does not exist
+GET {{baseUrl}}/users/999999
+
+### 404 delete a user that does not exist (also what you get deleting Ann twice)
+DELETE {{baseUrl}}/users/999999
+
+### Create Nawaz
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Nawaz",
+  "email": "nawabnawaz@example.com"
+}
+
+### Create Hami
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Hami",
+  "email": "hamirgf@example.com"
+}
+
+### Create Taif
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Taif",
+  "email": "saiferchotobhai@example.com"
+}
+
+### List all users
+GET http://localhost:8080/api/users
+
+### Empty name
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": " ",
+  "email": "garnacho@exmple.com"
+}
+
+### Missing email
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Ronaldo",
+  "email": " "
+}
+
+### Differnt case email
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Kroos",
+  "email": "Kroosandmodric@example.com"
+}
+
+### Missing '}'
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Modric",
+  "email": "marcelo@example.com"
+}
+
+### Get an unknown user
+GET http://localhost:8080/api/users/9999
+
+### Delete Taif
+DELETE {{baseUrl}}/users/7
